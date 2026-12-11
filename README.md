@@ -1,5 +1,7 @@
 # workspace-edit
 
+[![npm](https://img.shields.io/npm/v/workspace-edit)](https://www.npmjs.com/package/workspace-edit) [![minzip](https://img.shields.io/bundlephobia/minzip/workspace-edit)](https://bundlephobia.com/package/workspace-edit) [![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/workspace-edit?activeTab=dependencies)
+
 Conflict-aware workspace editing for coding agents, codemods, generators, and migration tools.
 
 > *"Can I apply these changes without silently overwriting newer work — and can I recover correctly if the operation is interrupted?"*
@@ -52,3 +54,10 @@ npm test
 ```
 
 Requires Node ≥ 18 (uses `node:fs/promises`, `node:crypto`).
+
+## Related packages
+
+- [verifiable-log](https://github.com/Kopachelli/verifiable-log) — tamper-evident audit logs
+- [time-budget](https://github.com/Kopachelli/time-budget) — deadline propagation
+
+All by the same author; zero dependencies, MIT.
