@@ -42,6 +42,7 @@ await recover(root, { mode: 'rollback' }); // all-or-nothing
 - Paths are confined to the workspace root; escapes are rejected.
 - Other writers can still modify a file *between* preflight and write (the check-then-act window is small but real). For strict guarantees, run applies in a quiet workspace or re-plan on conflict.
 - Recovery trusts the journal inside the workspace. Do not delete `.workspace-edit/` after a crash.
+- Replacing a file preserves its permissions — executable scripts stay executable (POSIX).
 
 ## Development
 

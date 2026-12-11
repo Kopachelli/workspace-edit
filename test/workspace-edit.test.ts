@@ -187,3 +187,20 @@ test('CRLF content is preserved byte-for-byte', async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('apply preserves executable file mode on replace', { skip: process.platform === 'win32' }, async () => {
+  const root = await tmp();
+  try {
+    const f = path.join(root, 'run.sh');
+    await writeFile(f, 'old');
+    const { chmod } = await import('node:fs/promises');
+    await chmod(f, 0o755);
+    const p = await plan(root, [{ path: 'run.sh', content: 'new' }]);
+    const res = await apply(p);
+    assert.equal(res.ok, true);
+    assert.equal((await stat(f)).mode & 0o777, 0o755);
+    assert.equal(await readFile(f, 'utf8'), 'new');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

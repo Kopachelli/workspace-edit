@@ -1,6 +1,6 @@
 {
   "name": "workspace-edit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Conflict-aware workspace editing: apply change sets with hash preconditions, atomic per-file writes, and journaled crash recovery.",
   "keywords": [
     "workspace",

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { hashFileContent, normalizeHash, sha256 } from './hash.js';
 import type {
@@ -77,6 +77,13 @@ async function writeAtomic(absPath: string, content: string | Uint8Array): Promi
   await mkdir(path.dirname(absPath), { recursive: true });
   const tmp = `${absPath}.tmp-${process.pid}-${Date.now()}`;
   await writeFile(tmp, content);
+  // Preserve the original file's mode — writeFile uses the process default,
+  // so replacing an executable script or a 0600 config silently drops its
+  // permissions otherwise (0.1.x bug).
+  try {
+    const s = await stat(absPath);
+    if (s.isFile()) await chmod(tmp, s.mode);
+  } catch { /* new file — default mode is correct */ }
   await rename(tmp, absPath);
 }
 
@@ -109,10 +116,18 @@ export async function apply(
   const applied: string[] = [];
   const skipped: string[] = [];
 
-  // Phase 1: back up originals.
+  // Phase 1: back up originals. Re-verify hashes as we go — preflight ran
+  // earlier and the workspace may have drifted since (TOCTOU narrowing;
+  // full race-freedom needs locking, which is documented out of scope).
+  const drifted: Conflict[] = [];
   for (let i = 0; i < plan.changes.length; i++) {
     const change = plan.changes[i];
     const oldHash = await hashIfExists(change.absPath);
+    const preflightExpected = change.expectedHash === null ? null : normalizeHash(change.expectedHash);
+    if (oldHash !== preflightExpected) {
+      drifted.push({ path: change.path, reason: 'hash-mismatch', expected: preflightExpected, actual: oldHash });
+      continue;
+    }
     const existed = oldHash !== null;
     let backup: string | null = null;
     if (existed) {
@@ -126,6 +141,10 @@ export async function apply(
       oldHash,
       newHash: change.newHash,
     });
+  }
+
+  if (drifted.length > 0) {
+    return { ok: false, applied: [], skipped: [], conflicts: drifted };
   }
 
   // Phase 2: write the journal, then mutate.
